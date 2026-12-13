@@ -21,13 +21,14 @@ public sealed class OneSignalOpenApiClientUtil : IOneSignalOpenApiClientUtil
 
     public OneSignalOpenApiClientUtil(IOneSignalOpenApiHttpClient httpClientUtil, IConfiguration configuration)
     {
-        _client = new AsyncSingleton<OneSignalOpenApiClient>(async token =>
+        _client = new AsyncSingleton<OneSignalOpenApiClient>((httpClientUtil, configuration), static async (state, token) =>
         {
-            HttpClient httpClient = await httpClientUtil.Get(token).NoSync();
+            var (clientProvider, config) = ((IOneSignalOpenApiHttpClient, IConfiguration))state;
+            HttpClient httpClient = await clientProvider.Get(token).NoSync();
 
-            var apiKey = configuration.GetValueStrict<string>("OneSignal:ApiKey");
-            string authHeaderName = configuration["OneSignal:AuthHeaderName"] ?? "Authorization";
-            string authHeaderValueTemplate = configuration["OneSignal:AuthHeaderValueTemplate"] ?? "Key {token}";
+            var apiKey = config.GetStringStrict("OneSignal:ApiKey");
+            string authHeaderName = config["OneSignal:AuthHeaderName"] ?? "Authorization";
+            string authHeaderValueTemplate = config["OneSignal:AuthHeaderValueTemplate"] ?? "Key {token}";
             string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             var requestAdapter = new HttpClientRequestAdapter(new GenericAuthenticationProvider(headerName: authHeaderName, headerValue: authHeaderValue),
