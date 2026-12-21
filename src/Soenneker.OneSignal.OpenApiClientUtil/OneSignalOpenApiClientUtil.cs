@@ -28,8 +28,8 @@ public sealed class OneSignalOpenApiClientUtil : IOneSignalOpenApiClientUtil
 
             var apiKey = config.GetStringStrict("OneSignal:ApiKey");
             string authHeaderName = config["OneSignal:AuthHeaderName"] ?? "Authorization";
-            string authHeaderValueTemplate = config["OneSignal:AuthHeaderValueTemplate"] ?? "Key {token}";
-            string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
+            string? template = config["OneSignal:AuthHeaderValueTemplate"];
+            string authHeaderValue = template is null ? "Key " + apiKey : template.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             var requestAdapter = new HttpClientRequestAdapter(new GenericAuthenticationProvider(headerName: authHeaderName, headerValue: authHeaderValue),
                 httpClient: httpClient);
